@@ -56,7 +56,7 @@
 ## 関連するスキル
 
 - [doc-discipline](https://github.com/libratechw/doc-discipline) — プロジェクト文書の規律。どの文書が何を持ち、いつ消すか
-- [japanese-practical-writing](https://github.com/libratechw/japanese-practical-writing) — 日本語実用文の書き方
+- [japanese-technical-writing](https://github.com/libratechw/japanese-technical-writing) — 日本語実用文の書き方
 
 ## 貢献
 
