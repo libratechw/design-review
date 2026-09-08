@@ -32,6 +32,8 @@
 
 ## 関連するスキル
 
+このスキルは単独で使えます。変更に伴う文書の更新・整理には `doc-discipline`、日本語の説明文の作成・推敲には `japanese-technical-writing` を必要に応じて併用してください。
+
 - [doc-discipline](https://github.com/libratechw/doc-discipline) — プロジェクト文書の規律。どの文書が何を持ち、いつ消すか
 - [japanese-technical-writing](https://github.com/libratechw/japanese-technical-writing) — 日本語実用文の書き方
 
