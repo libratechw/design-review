@@ -53,9 +53,6 @@ description: >-
 
 ### 1. 人間が保守できることを優先する
 
-理解しやすく、正しく変更しやすく、長期に保守できることを、
-コード量や差分の小ささより優先する。
-
 単純さは行数だけでなく、概念数と概念間の相互作用で判断する。
 
 概念が少なくても、
@@ -105,29 +102,11 @@ owner が大きくなった場合でも、
 
 「後で必要になるかもしれない」は、新しい abstraction の理由にしない。
 
-特に、現在の要求が必要性を示していない
-
-- framework
-- provider
-- manager
-- plugin system
-- DI container
-- event bus
-- generic factory
-- 深い interface hierarchy
-- 将来の backend / transport / platform 用 abstraction
-
-を先回りして追加しない。
-
-ただし abstraction 自体を悪とはみなさない。
-
 判断基準は重複回数ではなく change coupling とする。
 
 同じコードが複数箇所に存在するだけでは抽象化しない。
 同じ変更理由によって、それらを継続的に同時変更する必要が生じたときに
 共通の owner や abstraction を検討する。
-
-「3回書いたから抽象化」のような回数ベースの規則は使わない。
 
 同じ事実を複数箇所で独立して所有しない。
 
@@ -190,22 +169,7 @@ explicit override が指定されている場合、
 
 ### 4. 検証した条件が有効な範囲で内部を信頼する
 
-本当に不確実なものを境界として扱う。
-
-例:
-
-- user input
-- configuration
-- filesystem
-- network
-- device / hardware
-- external API
-- subprocess
-- queue
-- persistent data
-- public API
-
-これらの境界では、
+入力や状態が契約を満たすか不確実な境界では、
 
 - 契約の owner が必要な条件を検証する
 - エラー文脈を保つ
@@ -244,76 +208,18 @@ explicit override が指定されている場合、
 外部入力、設定、security、runtime correctness など、
 production correctness に必要な validation の代替にはしない。
 
-基本形は、
+### 5. 外部依存は保守負担の総量で判断する
 
-    external / public boundary
-        ↓
-    real validation
-        ↓
-    resolved internal state（検証した条件が有効な間は信頼する）
-        ↓
-    利用時に前提が変わっていれば、状態の owner が必要な条件を確認する
-        ↓
-    assert developer invariant when useful
+現在の要件を標準ライブラリや既存の依存で満たせるかを確認する。
+次の負担を比較し、依存の追加で保守負担が明確に減るかを判断する。
 
-とする。
+- 自前で実装する場合は、仕様の理解、例外処理、環境差への対応、テスト、脆弱性の修正を担う。
+- 外部に任せる場合は、統合、配布、間接依存、ライセンス、実行時の可用性、更新時の互換性を管理する。
 
-### 5. 外部依存は total owned complexity で判断する
+汎用的な処理を任せる場合も、プロジェクト固有の判断やデータの正本を重複させない。
+依存先との接点を限定できるか、障害を検知できるかを確認する。
 
-外部依存を減らすこと自体を目的にしない。
-外部依存によって削除できる owned complexity と、
-その依存によって新たに所有する integration・update・compatibility・runtime burden を比較する。
-
-自前実装では、コードだけでなく、
-
-- 仕様理解
-- edge case
-- failure semantics
-- tests
-- platform 差異
-- security / correctness fix
-- 変更への追従
-
-を repository 側が所有する。
-
-外部依存では、代わりに
-
-- version / API compatibility
-- installation / packaging
-- transitive dependencies
-- runtime availability
-- upstream maintenance / release changes
-- license / distribution constraints
-
-を所有する。
-
-行数や dependency 数だけでは判断しない。
-比較するのは、今後こちらが所有し続ける concepts・interactions・failure modes・update obligations とする。
-
-外部依存を追加する根拠になりやすいのは、
-
-- 現在の具体的要件を解決する
-- stdlib や既存依存で十分に解決できない
-- 自前で所有するまとまった非本質的 complexity を削除できる
-- project 固有の domain semantics ではなく、汎用的な問題を任せられる
-- integration を少数の call site / boundary に局所化できる
-- dependency failure を隠さず観測できる
-- version・platform・license・upstream maintenance が現在の用途で許容できる
-
-場合とする。
-
-逆に、次だけを理由に依存を追加しない。
-
-- 数十行程度の単純で安定した処理を短くできる
-- dependency 導入のために Manager / Adapter / lifecycle / config 等の新概念が増える
-- 小さな機能のために大きな transitive dependency tree を持ち込む
-- repository 固有の policy や canonical data の第二の owner が生まれる
-- 既存依存と機能が重複する
-- 「将来使うかもしれない」
-
-external dependency であること自体は validation boundary の根拠にしない。
-実際の filesystem・network・process・package metadata 等の不確実な境界で検証し、
-managed な呼び出し箇所ごとに同じ validation を重ねない。
+外部ライブラリの呼び出し自体を検証の境界とみなさず、ファイルや通信など実際に不確実な箇所で検証する。
 
 ## Finding の証拠
 
@@ -332,13 +238,6 @@ finding は、確認した要件・コード・データ・測定結果に基づ
 - 現在観測されている maintenance pain
 - 確認した要求と実装の不一致
 - 到達可能な実行順序による競合や、具体的な入力で満たせない終了条件
-
-次のような仮想的な懸念だけでは finding にしない。
-
-- 「将来この class が大きくなるかもしれない」
-- 「将来 backend が増えるかもしれない」
-- 「将来 plugin が必要になるかもしれない」
-- 「将来 circular dependency になるかもしれない」
 
 将来リスクを指摘する場合も、
 現在すでに存在する coupling・duplication・ownership・dependency 等を根拠にする。
@@ -438,9 +337,6 @@ finding には、読み手が影響と修正を判断できるよう、次を示
 重要な未確認事項には、何が判断できず、何を確認すれば判断できるかを示す。
 証拠が足りない事項を、確定した finding や問題なしの判定へ置き換えない。
 
-変更の大きさではなく、原因を所有している場所に届いているかで選ぶ。
-差分が小さくても、原因が別の場所に残るなら fix ではない。
-逆に、owner を正すために必要な変更は、差分が大きくても縮めない。
 一度の変更で扱う範囲は、検証・レビュー・移行が可能かで決める。
 
 例えば設定値が2箇所にある問題に対して、
@@ -449,8 +345,6 @@ finding には、読み手が影響と修正を判断できるよう、次を示
 既存の所有者を残したまま、新しい窓口を重ねても責務の重複は解消しない。
 既存の所有者を廃止して一つへ統合する設計は、新しいクラスの名前ではなく、
 判断の所有者と変更の波及がどう変わるかで評価する。
-
-確認した問題の原因に届かない変更や、未確定の構想に備える実装は提案しない。
 
 必要なら優先度として P1 / P2 / P3 を付けてよいが、
 詳細な severity taxonomy は作らない。
